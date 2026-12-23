@@ -1,4 +1,4 @@
-// 雪の結晶を核に持つ、泳ぐ微生物のアプリアイコン (1024x1024 PNG) を描く。
+// 雪の結晶をのぞく顕微鏡のアプリアイコン (1024x1024 PNG) を描く。
 // 使い方: swift Tools/make_icon.swift <出力先.png>
 import AppKit
 
@@ -32,66 +32,51 @@ for _ in 0..<30 {
     ctx.fillEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
 }
 
-// 右上へ泳ぐ微生物。頭の向きを x 軸にして描く
-let tilt: CGFloat = 0.62, c = CGPoint(x: 588, y: 578), pale = rgb(0.62, 0.70, 0.82)
-ctx.translateBy(x: c.x, y: c.y)
-ctx.rotate(by: tilt)
-ctx.scaleBy(x: 0.92, y: 0.92)
+// 顕微鏡
+let pale = rgb(0.62, 0.70, 0.82), axis: CGFloat = 430
 ctx.setLineCap(.round)
 ctx.setLineJoin(.round)
-let a: CGFloat = 292, b: CGFloat = 206
-/// 頭のほうが少し細い、たまご形
-func edge(_ t: CGFloat, _ k: CGFloat = 0) -> CGPoint { CGPoint(x: cos(t) * (a + k), y: sin(t) * (b + k) * (1 - 0.13 * cos(t))) }
-
-// せん毛：うしろへ流れる短い毛
-ctx.setStrokeColor(pale)
-ctx.setLineWidth(24)
-for side in [-1.0, 1.0] as [CGFloat] {
-    for i in 0..<6 {
-        let t = side * (0.50 + CGFloat(i) * 0.36), p = edge(t, 30), q = edge(t, 92)
-        ctx.move(to: p)
-        ctx.addQuadCurve(to: CGPoint(x: q.x - 34, y: q.y), control: CGPoint(x: (p.x + q.x) / 2 + 6, y: (p.y + q.y) / 2 + side * 8))
-    }
-}
-ctx.strokePath()
 ctx.saveGState()
 ctx.setShadow(offset: CGSize(width: 0, height: -10), blur: 30, color: rgb(0.25, 0.33, 0.48, 0.25))
+ctx.beginTransparencyLayer(auxiliaryInfo: nil)
 ctx.setStrokeColor(blue)
-// べん毛：2本の波
-ctx.setLineWidth(34)
-for y in [-62.0, 62.0] as [CGFloat] {
-    let x0 = -a + 8
-    ctx.move(to: CGPoint(x: x0, y: y))
-    for i in 1...60 {
-        let u = CGFloat(i) / 60
-        ctx.addLine(to: CGPoint(x: x0 - u * 285, y: y * (1 + u * 0.55) + sin(u * .pi * 2.6) * 42 * min(1, u * 3)))
-    }
-}
-ctx.strokePath()
-// 体
-let body = CGMutablePath()
-for i in 0..<120 { let p = edge(CGFloat(i) / 120 * .pi * 2); i == 0 ? body.move(to: p) : body.addLine(to: p) }
-body.closeSubpath()
-ctx.addPath(body)
-ctx.setFillColor(rgb(1, 1, 1))
 ctx.setLineWidth(46)
+// 腕：筒の横から、台までまわる弧
+ctx.addArc(center: CGPoint(x: axis + 10, y: 470), radius: 278, startAngle: 1.18, endAngle: -1.18, clockwise: true)
+ctx.strokePath()
+// 台
+ctx.move(to: CGPoint(x: 270, y: 190)); ctx.addLine(to: CGPoint(x: 760, y: 190))
+// 接眼レンズ
+ctx.move(to: CGPoint(x: axis - 62, y: 868)); ctx.addLine(to: CGPoint(x: axis + 62, y: 868))
+ctx.strokePath()
+// 対物レンズ
+ctx.setFillColor(blue)
+ctx.addPath(CGPath(roundedRect: CGRect(x: axis - 42, y: 500, width: 84, height: 90), cornerWidth: 18, cornerHeight: 18, transform: nil))
+ctx.fillPath()
+// 筒
+ctx.setFillColor(rgb(1, 1, 1))
+ctx.addPath(CGPath(roundedRect: CGRect(x: axis - 78, y: 580, width: 156, height: 246), cornerWidth: 34, cornerHeight: 34, transform: nil))
 ctx.drawPath(using: .fillStroke)
+ctx.endTransparencyLayer()
 ctx.restoreGState()
-// 眼点
-ctx.setFillColor(pale)
-ctx.fillEllipse(in: CGRect(x: 172, y: 34, width: 54, height: 54))
+// 筒の光と、のせ台
+ctx.setStrokeColor(pale)
+ctx.setLineWidth(28)
+ctx.move(to: CGPoint(x: axis - 26, y: 660)); ctx.addLine(to: CGPoint(x: axis - 26, y: 752))
+ctx.move(to: CGPoint(x: axis - 130, y: 262)); ctx.addLine(to: CGPoint(x: axis + 130, y: 262))
+ctx.strokePath()
 
-// 核は、雪の結晶
-let core = CGPoint(x: -38, y: 0)
+// のぞいているのは、雪の結晶
+let core = CGPoint(x: axis, y: 385)
 func point(_ d: CGFloat, _ a: CGFloat) -> CGPoint { CGPoint(x: core.x + cos(a) * d, y: core.y + sin(a) * d) }
 ctx.setStrokeColor(blue)
-let R: CGFloat = 128
-ctx.setLineWidth(20)
+let R: CGFloat = 96
+ctx.setLineWidth(17)
 for i in 0..<6 {
-    let a = CGFloat(i) * .pi / 3 + .pi / 2 - tilt
+    let a = CGFloat(i) * .pi / 3 + .pi / 2
     ctx.move(to: core)
     ctx.addLine(to: point(R, a))
-    for (at, len) in [(0.42, 0.20), (0.64, 0.20), (0.84, 0.12)] as [(CGFloat, CGFloat)] {
+    for (at, len) in [(0.46, 0.22), (0.76, 0.20)] as [(CGFloat, CGFloat)] {
         let base = point(R * at, a)
         for side in [-1.0, 1.0] as [CGFloat] {
             let ba = a + side * .pi / 3
