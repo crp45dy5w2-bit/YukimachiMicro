@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yukimachi micro. — 雪の町の、氷の下の海</title>
+<meta name="description" content="氷の下の海を、顕微鏡でのぞく。微生物が泳ぎ、食べ、分裂して進化していくシミュレーター。電顕モード、種の図鑑と系統樹つき。macOS 用・無料。">
+<link rel="icon" href="icon.png">
+<style>
+  :root {
+    --ink: #2e3138;
+    --sub: #6b7280;
+    --faint: #9aa3b2;
+    --line: #e6e9ef;
+    --snow: #9fadc4;
+    --accent: #5b6f8f;
+    --paper: #ffffff;
+    --soft: #f5f7fa;
+    --mincho: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
+    --gothic: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: var(--gothic);
+    line-height: 1.85;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); }
+
+  /* ---------- 雪（背景） ---------- */
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+
+  main, footer { position: relative; z-index: 1; }
+
+  /* ---------- 冒頭 ---------- */
+  .hero {
+    min-height: 92vh;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    padding: 64px 24px 220px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero img.icon {
+    width: 112px; height: 112px;
+    border-radius: 24px;
+    box-shadow: 0 10px 30px rgba(60, 80, 120, .16);
+  }
+  .hero h1 {
+    font-family: var(--mincho);
+    font-weight: 400;
+    font-size: clamp(40px, 7vw, 64px);
+    letter-spacing: .12em;
+    margin: 28px 0 4px;
+  }
+  .hero .tagline {
+    font-family: var(--mincho);
+    color: var(--sub);
+    font-size: clamp(16px, 2.4vw, 19px);
+    letter-spacing: .08em;
+    margin: 0 0 40px;
+  }
+  .download {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--ink); color: #fff; text-decoration: none;
+    padding: 15px 30px; border-radius: 999px;
+    font-size: 16px; letter-spacing: .04em;
+    transition: transform .15s ease, box-shadow .15s ease;
+    box-shadow: 0 6px 18px rgba(30, 40, 60, .18);
+  }
+  .download:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(30, 40, 60, .22); }
+  .download svg { width: 18px; height: 18px; }
+  .meta { color: var(--faint); font-size: 13px; margin-top: 14px; }
+  .meta a { color: var(--sub); }
+
+  /* 影絵の町並み */
+  .city { position: absolute; left: 0; right: 0; bottom: 0; height: 200px; }
+  .city svg { width: 100%; height: 100%; display: block; }
+
+  /* ---------- セクション共通 ---------- */
+  section { max-width: 760px; margin: 0 auto; padding: 72px 24px; }
+  h2 {
+    font-family: var(--mincho);
+    font-weight: 400;
+    font-size: 28px;
+    letter-spacing: .1em;
+    margin: 0 0 32px;
+    text-align: center;
+  }
+  h2::after {
+    content: ""; display: block; width: 28px; height: 1px;
+    background: var(--snow); margin: 18px auto 0;
+  }
+
+  /* ---------- できること ---------- */
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; }
+  .feature { background: var(--soft); border-radius: 14px; padding: 22px 22px 20px; }
+  .feature .mark { font-size: 22px; line-height: 1; margin-bottom: 10px; }
+  .feature h3 { font-size: 16px; margin: 0 0 6px; font-weight: 600; }
+  .feature p { margin: 0; color: var(--sub); font-size: 14px; line-height: 1.75; }
+
+  /* ---------- 開き方 ---------- */
+  .notice {
+    background: #f4f6fb; border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px 22px; color: var(--sub); font-size: 14.5px; margin-bottom: 36px;
+  }
+  .notice strong { color: var(--ink); }
+  ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: step; }
+  ol.steps > li {
+    counter-increment: step;
+    position: relative;
+    padding: 0 0 34px 56px;
+  }
+  ol.steps > li::before {
+    content: counter(step);
+    position: absolute; left: 0; top: 0;
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--ink); color: #fff;
+    display: grid; place-items: center;
+    font-size: 15px; font-weight: 600;
+  }
+  ol.steps > li:not(:last-child)::after {
+    content: ""; position: absolute; left: 16.5px; top: 40px; bottom: 6px;
+    width: 1px; background: var(--line);
+  }
+  ol.steps h3 { font-size: 17px; margin: 3px 0 6px; font-weight: 600; }
+  ol.steps p { margin: 0 0 10px; color: var(--sub); font-size: 15px; }
+  kbd {
+    font-family: var(--gothic); font-size: 13px;
+    background: #fff; border: 1px solid #d6dbe4; border-bottom-width: 2px;
+    border-radius: 6px; padding: 1px 7px; color: var(--ink);
+  }
+  .ui { color: var(--ink); font-weight: 600; }
+
+  /* 画面の見本（macOS のダイアログ風） */
+  .mock {
+    margin: 14px 0 4px;
+    width: min(340px, 100%);
+    background: #fbfbfc; border: 1px solid #e2e5ea; border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(40, 50, 70, .10);
+    padding: 22px 22px 18px; text-align: center; font-size: 13px;
+  }
+  .mock img { width: 52px; height: 52px; border-radius: 12px; }
+  .mock .title { font-weight: 700; margin: 10px 0 6px; font-size: 13.5px; color: #222; }
+  .mock .body { color: #555; line-height: 1.6; margin-bottom: 14px; }
+  .mock .btns { display: grid; gap: 8px; }
+  .mock .btn { border-radius: 8px; padding: 6px 0; background: #eceef2; color: #333; }
+  .mock .btn.go { background: #2f6fe0; color: #fff; outline: 3px solid #ffcf5a; outline-offset: 2px; }
+  .mock .btn.no { color: #aaa; }
+  .mock.settings { text-align: left; width: min(420px, 100%); }
+  .mock.settings .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .mock.settings .path { color: #888; font-size: 12px; margin-bottom: 10px; }
+  .mock.settings .btn { padding: 5px 14px; white-space: nowrap; }
+  .caption { font-size: 12.5px; color: var(--faint); margin: 6px 0 0; }
+
+  /* ---------- 使い方・よくある質問 ---------- */
+  table.keys { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.keys td { padding: 11px 4px; border-bottom: 1px solid var(--line); }
+  table.keys td:first-child { white-space: nowrap; width: 1%; padding-right: 22px; }
+  details { border-bottom: 1px solid var(--line); padding: 16px 0; }
+  details summary { cursor: pointer; font-weight: 600; list-style: none; position: relative; padding-right: 28px; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: "＋"; position: absolute; right: 0; color: var(--faint); font-weight: 400; }
+  details[open] summary::after { content: "−"; }
+  details p { color: var(--sub); margin: 10px 0 0; font-size: 15px; }
+  code { font-size: 13px; background: var(--soft); padding: 2px 6px; border-radius: 5px; word-break: break-all; }
+
+  footer { text-align: center; color: var(--faint); font-size: 13px; padding: 40px 24px 60px; }
+  /* 画面の写真 */
+  .shots { max-width: 980px; padding-top: 24px; }
+  .shots figure { margin: 0 0 30px; }
+  .shots img { width: 100%; height: auto; display: block; border-radius: 14px; box-shadow: 0 14px 38px rgba(40, 55, 80, .20); }
+  .shots figcaption { text-align: center; color: var(--faint); font-size: 13px; margin-top: 12px; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+
+  .hero .mark { display: block; width: 96px; height: auto; margin: 26px auto 0; opacity: .9; }
+
+  @media (prefers-reduced-motion: reduce) { #snow { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<main>
+  <!-- 冒頭 -->
+  <header class="hero">
+    <div>
+      <img class="icon" src="icon.png" alt="Yukimachi micro. のアイコン（雪の結晶を核に持つ微生物）">
+      <h1>Yukimachi micro.</h1>
+      <p class="tagline">雪の町の、氷の下で、いのちが進化する。</p>
+      <a class="download" id="download" href="YukimachiMicro.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>
+        Mac 用をダウンロード
+      </a>
+      <p class="meta">バージョン 1.0 ・ 無料 ・ macOS 14 以降（Apple シリコン / Intel）<br>
+        はじめて開くときは <a href="#open">開き方</a> を見てください</p>
+      <img class="mark" src="cat.png" alt="ねこのマーク" width="96">
+    </div>
+    <div class="city" aria-hidden="true">
+      <svg viewBox="0 0 1200 200" preserveAspectRatio="xMidYMax slice">
+        <g fill="#000" fill-opacity=".045">
+          <path d="M0 200V96h70V70l30-24 30 24v26h60V58h90v38h40V40h80v60h50V74h70v126zM600 200V64h110v46h60V30h20v-12h4v12h16v80h90V70h100v52h70V84h130v116z"/>
+        </g>
+        <g fill="#000" fill-opacity=".085">
+          <path d="M0 200v-58h46v-22h60v80zM106 200v-70l40-30 40 30v70zM186 200v-88h96v88zM282 200v-56h70v56zM352 200v-100h50l26-22 26 22v100zM454 200v-64h90v64zM544 200v-92h66v-14h14v14h20v92zM644 200v-48l44-34 44 34v48zM732 200v-80h100v80zM832 200v-60h66v60zM898 200v-96h80v96zM978 200v-54l38-30 38 30v54zM1054 200v-78h90v78zM1144 200v-50h56v50z"/>
+        </g>
+        <g fill="#fff">
+          <rect x="16" y="156" width="10" height="7"/><rect x="200" y="130" width="10" height="7"/><rect x="236" y="152" width="10" height="7"/>
+          <rect x="372" y="120" width="10" height="7"/><rect x="412" y="146" width="10" height="7"/><rect x="470" y="150" width="10" height="7"/>
+          <rect x="560" y="126" width="10" height="7"/><rect x="592" y="160" width="10" height="7"/><rect x="752" y="138" width="10" height="7"/>
+          <rect x="796" y="166" width="10" height="7"/><rect x="914" y="120" width="10" height="7"/><rect x="946" y="150" width="10" height="7"/>
+          <rect x="1070" y="140" width="10" height="7"/><rect x="1110" y="164" width="10" height="7"/>
+        </g>
+      </svg>
+    </div>
+  </header>
+
+  <!-- 画面 -->
+  <section class="shots">
+    <figure><img src="night.jpg" alt="左に氷の下の海を泳ぐ光る微生物、右に夜の雪町と計器" width="1280" height="780"><figcaption>左は氷の下の海、右は氷の上の、夜の雪町</figcaption></figure>
+    <div class="pair">
+      <figure><img src="day.jpg" alt="計器を昼に切りかえた画面" width="1280" height="780" loading="lazy"><figcaption>計器は、昼にもできます</figcaption></figure>
+      <figure><img src="electron.jpg" alt="白黒の立体的な電顕モードの画面" width="1280" height="780" loading="lazy"><figcaption>電顕モード</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- できること -->
+  <section>
+    <h2>できること</h2>
+    <div class="features">
+      <div class="feature"><div class="mark">◉</div><h3>進化を眺める</h3><p>光と栄養で育ち、分裂し、少しずつ変わっていく微生物たち。べん毛もとげも眼点も、遺伝子がそのまま形になります。</p></div>
+      <div class="feature"><div class="mark">三</div><h3>3つの生き方</h3><p>光合成、濾過食、捕食。どれが栄えるかは決まっていません。海ごとに、ちがう歴史になります。</p></div>
+      <div class="feature"><div class="mark">❄</div><h3>海をゆさぶるできごと</h3><p>大寒波、熱水噴火、感染症、いん石、酸欠など8種類。ひとりでに起き、自分で起こすこともできます。</p></div>
+      <div class="feature"><div class="mark">樹</div><h3>種の図鑑と系統樹</h3><p>新種には学名ふうの名前がつきます。絶滅した種も、祖先とのつながりも、記録に残ります。</p></div>
+      <div class="feature"><div class="mark">像</div><h3>電顕モードと撮影</h3><p>白黒の、電子顕微鏡写真のような見え方に。学名と倍率、目盛りの入った標本写真も撮れます。</p></div>
+      <div class="feature"><div class="mark">町</div><h3>氷の上の雪町</h3><p>いまいる種の数だけ、町の窓に灯りがともります。海が冷たいほど、雪が強く降ります。</p></div>
+    </div>
+  </section>
+
+  <!-- 開き方 -->
+  <section id="open">
+    <h2>はじめて開くとき</h2>
+    <div class="notice">
+      Yukimachi micro. は個人で作っている無料のアプリで、Apple の有料の署名を受けていません。
+      そのため、<strong>はじめて開くときだけ</strong> Mac が確認の画面を出します。
+      下の手順で一度許可すれば、次からはふつうに開けます。
+      インターネットにはつながりません。使い方の情報をどこかに送ることもありません。
+    </div>
+
+    <ol class="steps">
+      <li>
+        <h3>ダウンロードした zip を開く</h3>
+        <p>「ダウンロード」フォルダの <span class="ui">YukimachiMicro.zip</span> をダブルクリックすると、<span class="ui">YukimachiMicro</span> が出てきます。</p>
+      </li>
+      <li>
+        <h3>「アプリケーション」フォルダに入れる</h3>
+        <p>出てきた YukimachiMicro を、Finder の <span class="ui">アプリケーション</span> フォルダへドラッグします。</p>
+      </li>
+      <li>
+        <h3>一度開いてみる → 「完了」を押す</h3>
+        <p>YukimachiMicro をダブルクリックすると、次のような画面が出ます。ここでは <span class="ui">完了</span> を押してください（<span class="ui">ゴミ箱に入れる</span> は押さないでください）。</p>
+        <div class="mock" role="img" aria-label="開けないことを知らせる画面の見本">
+          <img src="icon.png" alt="">
+          <div class="title">“YukimachiMicro”は開いていません</div>
+          <div class="body">Apple は、“YukimachiMicro”に Mac に損害を与えたり、プライバシーを侵害する可能性のあるマルウェアが含まれていないことを検証できませんでした。</div>
+          <div class="btns"><div class="btn go">完了</div><div class="btn no">ゴミ箱に入れる</div></div>
+        </div>
+        <p class="caption">※ 画面の文言は macOS のバージョンによって少し違います。</p>
+      </li>
+      <li>
+        <h3>システム設定で「このまま開く」を押す</h3>
+        <p><span class="ui"> メニュー → システム設定… → プライバシーとセキュリティ</span> を開き、いちばん下までスクロールします。YukimachiMicro のことが書かれた行の <span class="ui">このまま開く</span> を押します。</p>
+        <div class="mock settings" role="img" aria-label="システム設定の見本">
+          <div class="path">システム設定 ＞ プライバシーとセキュリティ ＞ セキュリティ</div>
+          <div class="row">
+            <span>“YukimachiMicro”は Mac を保護するためにブロックされました。</span>
+            <span class="btn go">このまま開く</span>
+          </div>
+        </div>
+        <p style="margin-top:14px">もう一度確認の画面が出たら <span class="ui">このまま開く</span> を押し、Mac のパスワード（または Touch ID）で許可します。</p>
+      </li>
+      <li>
+        <h3>できあがり</h3>
+        <p>氷の下に、最初の微生物たちがあらわれます。次からは、ふつうにダブルクリックで開けます。</p>
+        <p class="caption">macOS 14（Sonoma）なら、YukimachiMicro を <kbd>control</kbd> を押しながらクリック →「開く」→「開く」でも開けます。</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- 使い方 -->
+  <section>
+    <h2>操作</h2>
+    <table class="keys">
+      <tr><td>生物を押す</td><td>その1匹を観察する</td></tr>
+      <tr><td>水を押す</td><td>栄養をまく</td></tr>
+      <tr><td>ピンチ ／ ホイール</td><td>倍率を変える（トラックパッドは <kbd>⌘</kbd>＋スクロールでも）</td></tr>
+      <tr><td>ドラッグ</td><td>見る場所を動かす</td></tr>
+      <tr><td><kbd>スペース</kbd></td><td>止める・動かす</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>時間のはやさ（×1 ・ ×5 ・ ×25）</td></tr>
+      <tr><td><kbd>F</kbd></td><td>海だけの全画面</td></tr>
+      <tr><td><kbd>E</kbd></td><td>電顕モード</td></tr>
+      <tr><td><kbd>P</kbd></td><td>標本写真を撮る（「ピクチャ」の「Yukimachi micro」に入ります）</td></tr>
+      <tr><td><kbd>esc</kbd></td><td>もどる</td></tr>
+      <tr><td>右上の月・太陽</td><td>計器の昼と夜</td></tr>
+    </table>
+  </section>
+
+  <!-- よくある質問 -->
+  <section>
+    <h2>よくある質問</h2>
+    <details>
+      <summary>本物の生物のシミュレーションですか？</summary>
+      <p>実在の生物を再現したものではなく、進化のしくみを遊べるようにしたものです。学名もアプリがつくった架空のものです。電顕モードの写真も、アプリが描いた絵です。</p>
+    </details>
+    <details>
+      <summary>全滅することはありますか？</summary>
+      <p>とても少なくなると、氷の中で眠っていた胞子が目をさまします。まったく新しい海にしたいときは、下のボタンの「新しい海をはじめる」を押してください（いまの海と記録は消えます）。</p>
+    </details>
+    <details>
+      <summary>閉じるとどうなりますか？</summary>
+      <p>海は Mac の中に保存され、次に開くと続きから始まります。閉じているあいだは、時間は止まっています。</p>
+    </details>
+    <details>
+      <summary>混みすぎ、またはさびしいときは？</summary>
+      <p>右の「栄養」と「光」のつまみで変わります。多くすると増え、少なくすると減ります。</p>
+    </details>
+    <details>
+      <summary>消したいときは？</summary>
+      <p>アプリを終了してから、「アプリケーション」フォルダの YukimachiMicro をゴミ箱に入れてください。海の記録も消すときは、<code>~/Library/Application Support/YukimachiMicro</code> も消してください。</p>
+    </details>
+  </section>
+</main>
+
+<footer>Yukimachi micro. ・ <a id="source" href="#">ソースコード（GitHub）</a> ・ MIT License<br>姉妹アプリ：<a href="https://crp45dy5w2-bit.github.io/Yukimachi/">Yukimachi</a>（書く） ・ <a href="https://crp45dy5w2-bit.github.io/YukimachiBunko/">Yukimachi Bunko</a>（読む） ・ <a href="https://crp45dy5w2-bit.github.io/YukimachiTimer/">Yukimachi Timer</a>（はかる） ・ <a href="https://crp45dy5w2-bit.github.io/YukimachiMonitor/">Yukimachi Monitor</a>（見る） ・ <a href="https://crp45dy5w2-bit.github.io/YukimachiChord/">Yukimachi Chord</a>（弾く） ・ <a href="https://crp45dy5w2-bit.github.io/YukimachiTantei/">Yukimachi Tantei</a>（さがす） ・ <a href="https://crp45dy5w2-bit.github.io/YukimachiKissa/">Yukimachi Kissa</a>（話す） ・ <a href="https://crp45dy5w2-bit.github.io/YukimachiKamenoko/">Yukimachi Kamenoko</a>（眺める） ・ <a href="https://crp45dy5w2-bit.github.io/YukimachiYozora/">Yukimachi Yozora</a>（見上げる）<br><a href="https://crp45dy5w2-bit.github.io/">ねこもんく工房</a></footer>
+
+<script>
+  // GitHub Pages（ユーザー名.github.io/リポジトリ名/）で開かれたら、
+  // ダウンロードとソースコードのリンクを、そのリポジトリの最新リリースに向ける
+  (() => {
+    const host = location.hostname;
+    const m = host.match(/^([^.]+)\.github\.io$/);
+    if (!m) return;
+    const user = m[1];
+    const repo = location.pathname.split("/").filter(Boolean)[0] || "YukimachiMicro";
+    const base = `https://github.com/${user}/${repo}`;
+    document.getElementById("download").href = `${base}/releases/latest/download/YukimachiMicro.zip`;
+    document.getElementById("source").href = base;
+  })();
+
+  // ページの後ろで、静かに雪を降らせる
+  (() => {
+    const canvas = document.getElementById("snow");
+    if (!canvas || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = canvas.getContext("2d");
+    let w, h, dpr;
+    const flakes = [];
+
+    function resize() {
+      dpr = window.devicePixelRatio || 1;
+      w = canvas.width = innerWidth * dpr;
+      h = canvas.height = innerHeight * dpr;
+      canvas.style.width = innerWidth + "px";
+      canvas.style.height = innerHeight + "px";
+    }
+    function spawn(top) {
+      const r = (1.2 + Math.random() * 2.2) * dpr;
+      return {
+        x: Math.random() * w,
+        y: top ? -10 * dpr : Math.random() * h,
+        r,
+        speed: (18 + r / dpr * 10 + Math.random() * 12) * dpr,
+        phase: Math.random() * Math.PI * 2,
+        sway: (6 + Math.random() * 14) * dpr,
+        swaySpeed: .5 + Math.random(),
+        a: .35 + Math.random() * .4,
+      };
+    }
+    resize();
+    addEventListener("resize", resize);
+    const count = Math.min(70, Math.round(innerWidth / 18));
+    for (let i = 0; i < count; i++) flakes.push(spawn(false));
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        f.y += f.speed * dt;
+        f.phase += f.swaySpeed * dt;
+        if (f.y > h + 10 * dpr) flakes[i] = spawn(true);
+        ctx.beginPath();
+        ctx.arc(f.x + Math.sin(f.phase) * f.sway, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(159, 173, 196, ${f.a})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>

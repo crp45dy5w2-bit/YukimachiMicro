@@ -1,0 +1,11 @@
+# Xcode のビルド結果
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+
+# 配布用に作るファイル（GitHub の Releases に載せる）
+dist/
+
+# macOS
+.DS_Store
